@@ -1,0 +1,29 @@
+name: Hot Wheels Legacy Monitor
+
+on:
+  schedule:
+    - cron: '0 0 * * *'
+  workflow_dispatch:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check Hot Wheels Japan
+        run: |
+          HTML=$(curl -s -A "Mozilla/5.0" --max-time 30 "https://mattel.co.jp/toys/hot_wheels/")
+          if [ -z "$HTML" ]; then
+            echo "エラー: ページ取得失敗"
+            exit 0
+          fi
+          if echo "$HTML" | grep -qiE "レガシィ|Legacy|LEGACY|スバル.?レガシィ|Subaru.?Legacy"; then
+            echo "★ キーワード発見！通知送信"
+            curl -s \
+              -H "Title: Hot Wheels Japan" \
+              -H "Priority: high" \
+              -H "Tags: car,tada" \
+              -d "スバル・レガシィの情報がHot Wheels Japanに掲載されました！今すぐチェック → https://mattel.co.jp/toys/hot_wheels/" \
+              https://ntfy.sh/hotwheels-legacy
+          else
+            echo "$(date '+%Y-%m-%d'): キーワードなし"
+          fi
